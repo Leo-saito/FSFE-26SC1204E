@@ -1,0 +1,744 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AeroNav | Worldwide Airport Explorer</title>
+
+<!-- Leaflet map -->
+<link rel="stylesheet"
+ href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<!-- Marker clustering -->
+<link rel="stylesheet"
+ href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet"
+ href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root {
+ --bg:#f3f6fc;
+ --surface:#fff;
+ --text:#18243a;
+ --muted:#718096;
+ --primary:#4938d5;
+ --cyan:#16b8a6;
+ --border:#e4e9f2;
+ --shadow:0 8px 28px #18243a0c;
+}
+* {box-sizing:border-box;margin:0;padding:0}
+body {
+ font-family:Inter,Arial,sans-serif;
+ background:var(--bg);
+ color:var(--text);
+}
+body.dark {
+ --bg:#101827;
+ --surface:#1c293b;
+ --text:#f3f6ff;
+ --muted:#a6b3c8;
+ --border:#344156;
+ --shadow:0 8px 28px #0003;
+}
+button,input,select {font:inherit}
+button {cursor:pointer}
+.layout {min-height:100vh;display:grid;grid-template-columns:245px 1fr}
+.sidebar {
+ background:#171d3b;color:white;padding:27px 18px;
+ display:flex;flex-direction:column;
+}
+.brand {font-size:26px;font-weight:800;padding:0 10px 35px}
+.brand span {color:#55ddc9}
+.side-label {
+ color:#8e9ab9;font-size:11px;letter-spacing:1.5px;
+ text-transform:uppercase;margin:20px 12px 10px
+}
+.nav-btn {
+ width:100%;text-align:left;border:0;background:transparent;
+ color:#b9c3db;padding:13px;border-radius:10px;
+ margin:3px 0;font-size:14px
+}
+.nav-btn:hover,.nav-btn.active {background:#333d70;color:white}
+.side-bottom {margin-top:auto;color:#9ba8c6;font-size:12px;line-height:1.8;padding:12px}
+main {padding:28px 4%;min-width:0}
+.topbar {display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}
+.topbar h1 {font-size:24px}
+.topbar p {font-size:13px;color:var(--muted);margin-top:5px}
+.actions {display:flex;gap:10px}
+.btn {
+ border:0;border-radius:9px;padding:11px 16px;
+ background:var(--primary);color:white;font-weight:600
+}
+.icon-btn {
+ background:var(--surface);border:1px solid var(--border);
+ color:var(--text);border-radius:10px;padding:11px 14px
+}
+.hero {
+ background:linear-gradient(115deg,#30228e,#5142db 55%,#168eac);
+ color:white;border-radius:20px;padding:35px;
+ margin-bottom:22px;position:relative;overflow:hidden
+}
+.hero:after {
+ content:"✈";position:absolute;right:8%;top:-15px;
+ font-size:150px;opacity:.13;transform:rotate(-15deg)
+}
+.hero small {letter-spacing:2px;color:#d2d4ff;font-weight:700}
+.hero h2 {font-size:35px;margin:13px 0}
+.hero p {color:#e0e5ff;max-width:600px;line-height:1.7}
+.search {
+ margin-top:24px;display:flex;background:white;
+ padding:6px;border-radius:12px;max-width:680px;position:relative;z-index:1
+}
+.search input {
+ flex:1;min-width:0;border:0;outline:0;
+ padding:13px;color:#18243a
+}
+.search button {background:#16b8a6;color:white;border:0;padding:12px 20px;border-radius:9px;font-weight:700}
+.stats {display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:25px}
+.stat {background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:19px;box-shadow:var(--shadow)}
+.stat .symbol {font-size:23px}
+.stat h3 {font-size:25px;margin:10px 0 4px}
+.stat p {font-size:12px;color:var(--muted)}
+.panel {background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:21px;box-shadow:var(--shadow)}
+.section-head {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 15px}
+.section-head h2 {font-size:19px}
+.muted {font-size:12px;color:var(--muted)}
+.filters {display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:17px}
+.field {
+ width:100%;padding:12px;border:1px solid var(--border);
+ background:var(--bg);color:var(--text);border-radius:9px;outline:none
+}
+.field:focus {border-color:var(--primary)}
+.content-grid {display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+.airport-list {display:grid;gap:10px}
+.airport-card {
+ border:1px solid var(--border);background:var(--surface);
+ padding:15px;border-radius:12px;cursor:pointer;transition:.15s
+}
+.airport-card:hover {border-color:var(--primary);transform:translateY(-2px)}
+.airport-card h3 {font-size:15px;margin-bottom:7px}
+.airport-card p {font-size:12px;color:var(--muted);line-height:1.6}
+.code {
+ display:inline-block;background:#eeebff;color:#4938d5;
+ border-radius:6px;padding:4px 7px;font-size:11px;font-weight:800;margin-right:5px
+}
+body.dark .code {background:#37305f;color:#d8d1ff}
+.tag {font-size:10px;background:#e1f8f1;color:#087a59;padding:4px 7px;border-radius:20px}
+#map {height:450px;width:100%;border-radius:12px;z-index:1}
+.map-caption {margin-top:12px;font-size:12px;color:var(--muted);line-height:1.5}
+.pagination {display:flex;justify-content:center;align-items:center;gap:15px;margin-top:18px}
+.pagination button {padding:9px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.page {display:none}
+.page.active {display:block}
+.detail-grid {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:17px 0}
+.detail-box {background:var(--bg);padding:14px;border-radius:10px}
+.detail-box small {color:var(--muted);display:block;font-size:11px;margin-bottom:7px}
+.detail-box strong {font-size:14px;overflow-wrap:anywhere}
+.detail-links {display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.detail-links a {color:var(--primary);font-size:13px}
+.table-wrap {overflow-x:auto}
+table {border-collapse:collapse;width:100%;min-width:500px}
+td,th {padding:12px;text-align:left;border-bottom:1px solid var(--border);font-size:12px}
+th {color:var(--muted);text-transform:uppercase;font-size:10px}
+.notice {background:var(--surface);border-left:4px solid #e7a52b;padding:16px;border-radius:9px;margin-top:20px;color:var(--muted);font-size:12px;line-height:1.7}
+.status {font-size:12px;color:var(--muted)}
+.loading {padding:25px;text-align:center;color:var(--muted)}
+footer {text-align:center;color:var(--muted);font-size:11px;padding:30px}
+@media(max-width:1050px) {
+ .stats {grid-template-columns:repeat(2,1fr)}
+ .content-grid {grid-template-columns:1fr}
+}
+@media(max-width:650px) {
+ .layout {grid-template-columns:1fr}
+ .sidebar {padding:12px}
+ .brand {padding:5px 10px 12px}
+ .side-label,.side-bottom {display:none}
+ .sidebar nav {display:flex;overflow-x:auto;gap:5px}
+ .nav-btn {white-space:nowrap;width:auto;padding:10px}
+ main {padding:18px 4%}
+ .hero {padding:24px 19px}
+ .hero h2 {font-size:27px}
+ .hero:after {display:none}
+ .filters {grid-template-columns:1fr}
+ .detail-grid {grid-template-columns:repeat(2,1fr)}
+ .topbar h1 {font-size:20px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="layout">
+
+<aside class="sidebar">
+ <div class="brand">✈ Aero<span>Nav</span></div>
+ <div class="side-label">Navigation</div>
+ <nav>
+  <button class="nav-btn active" data-page="dashboard">⌂ Dashboard</button>
+  <button class="nav-btn" data-page="airports">🌍 Airport Directory</button>
+  <button class="nav-btn" data-page="worldmap">🗺 World Map</button>
+  <button class="nav-btn" data-page="details">✈ Airport Details</button>
+ </nav>
+ <div class="side-bottom">
+  <strong>AeroNav Worldwide</strong><br>
+  Global Airport Explorer<br>
+  Powered by open data
+ </div>
+</aside>
+
+<main>
+<header class="topbar">
+ <div>
+  <h1 id="pageTitle">Worldwide Airport Explorer</h1>
+  <p>Discover airports across the globe.</p>
+ </div>
+ <div class="actions">
+  <button class="icon-btn" id="themeBtn">🌙</button>
+ </div>
+</header>
+
+<!-- DASHBOARD -->
+<section class="page active" id="dashboard">
+ <div class="hero">
+  <small>GLOBAL AIRPORT DIRECTORY</small>
+  <h2>Explore the world. Airport by airport.</h2>
+  <p>Search airports by name, city, country, IATA code or ICAO code. Explore their locations and available runway information.</p>
+  <div class="search">
+   <input id="heroSearch" placeholder="Try: Heathrow, Delhi, DXB, JFK...">
+   <button onclick="searchFromHero()">Explore</button>
+  </div>
+ </div>
+
+ <div class="stats">
+  <div class="stat"><div class="symbol">🌍</div><h3 id="totalCount">—</h3><p>Airport records loaded</p></div>
+  <div class="stat"><div class="symbol">✈️</div><h3 id="largeCount">—</h3><p>Large airports</p></div>
+  <div class="stat"><div class="symbol">🛫</div><h3 id="scheduledCount">—</h3><p>Scheduled service</p></div>
+  <div class="stat"><div class="symbol">🏳️</div><h3 id="countryCount">—</h3><p>Countries / territories</p></div>
+ </div>
+
+ <div class="section-head">
+  <h2>Popular airport searches</h2>
+  <span class="muted">Select to explore</span>
+ </div>
+ <div class="panel">
+  <div class="airport-list" id="popularList">
+   <div class="loading">Loading worldwide airport data...</div>
+  </div>
+ </div>
+</section>
+
+<!-- AIRPORT DIRECTORY -->
+<section class="page" id="airports">
+ <div class="section-head">
+  <h2>Worldwide Airport Directory</h2>
+  <span class="muted" id="resultCount">Loading...</span>
+ </div>
+
+ <div class="panel">
+  <div class="filters">
+   <input class="field" id="searchInput" placeholder="Airport, city, country, IATA or ICAO code...">
+   <select class="field" id="typeFilter">
+    <option value="all">All airport types</option>
+    <option value="large_airport">Large airports</option>
+    <option value="medium_airport">Medium airports</option>
+    <option value="small_airport">Small airports</option>
+    <option value="heliport">Heliports</option>
+    <option value="seaplane_base">Seaplane bases</option>
+    <option value="closed">Closed</option>
+   </select>
+   <select class="field" id="countryFilter">
+    <option value="all">All countries</option>
+   </select>
+  </div>
+
+  <div class="status" id="loadStatus">Connecting to worldwide airport database...</div>
+  <div class="airport-list" id="airportList" style="margin-top:15px">
+   <div class="loading">Please wait while airport records load.</div>
+  </div>
+  <div class="pagination">
+   <button onclick="changePage(-1)">← Previous</button>
+   <span id="pageInfo" class="muted">Page 1</span>
+   <button onclick="changePage(1)">Next →</button>
+  </div>
+ </div>
+</section>
+
+<!-- WORLD MAP -->
+<section class="page" id="worldmap">
+ <div class="section-head">
+  <h2>Explore Airports on the World Map</h2>
+  <span class="muted">Click a marker for details</span>
+ </div>
+ <div class="panel">
+  <div id="map"></div>
+  <p class="map-caption">Airport markers are loaded from the current directory results. Zoom in to explore individual locations. Map data © OpenStreetMap contributors.</p>
+ </div>
+</section>
+
+<!-- DETAILS -->
+<section class="page" id="details">
+ <div class="section-head">
+  <h2>Airport Information</h2>
+  <button class="btn" onclick="showPage('airports')">← Back to directory</button>
+ </div>
+ <div class="panel" id="airportDetails">
+  <div class="empty">Select an airport from the directory or map.</div>
+ </div>
+</section>
+
+<div class="notice">
+ <strong>Data and safety notice:</strong> Airport records are community-maintained reference information from OurAirports. They are not official aeronautical charts or operational navigation instructions. Confirm operational details with the airport or relevant aviation authority.
+</div>
+
+<footer>
+ AeroNav Worldwide · Airport information powered by OurAirports · Maps powered by OpenStreetMap
+</footer>
+</main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+<script>
+
+// DATA SOURCES
+const AIRPORTS_URL =
+ "https://davidmegginson.github.io/ourairports-data/airports.csv";
+
+const COUNTRIES_URL =
+ "https://davidmegginson.github.io/ourairports-data/countries.csv";
+
+const RUNWAYS_URL =
+ "https://davidmegginson.github.io/ourairports-data/runways.csv";
+
+const FREQUENCIES_URL =
+ "https://davidmegginson.github.io/ourairports-data/airport-frequencies.csv";
+
+// APPLICATION STATE
+let airports = [];
+let countries = {};
+let filtered = [];
+let currentPage = 1;
+const pageSize = 30;
+let selectedAirport = null;
+let map = null;
+let markerLayer = null;
+let runwayCache = {};
+let frequencyCache = {};
+
+// SAFE HTML
+function escapeHTML(value) {
+ return String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+// LOAD CSV
+async function loadCSV(url) {
+ const response = await fetch(url);
+ if (!response.ok) throw new Error("Could not load " + url);
+ const csv = await response.text();
+ return Papa.parse(csv,{
+  header:true,
+  skipEmptyLines:true,
+  dynamicTyping:false
+ }).data;
+}
+
+// INITIALIZE DATA
+async function initialize() {
+ try {
+  document.getElementById("loadStatus").textContent =
+   "Downloading global airport records...";
+
+  const [airportData,countryData] = await Promise.all([
+   loadCSV(AIRPORTS_URL),
+   loadCSV(COUNTRIES_URL)
+  ]);
+
+  airports = airportData.filter(a =>
+   a.ident &&
+   Number.isFinite(Number(a.latitude_deg)) &&
+   Number.isFinite(Number(a.longitude_deg))
+  );
+
+  countryData.forEach(c=>{
+   countries[c.code] = c.name;
+  });
+
+  document.getElementById("loadStatus").textContent =
+   "Successfully loaded worldwide airport data.";
+
+  updateStats();
+  populateCountries();
+  renderDirectory();
+  renderPopular();
+
+ } catch(error) {
+  document.getElementById("loadStatus").textContent =
+   "Unable to load airport data. Check your internet connection or try again.";
+  console.error(error);
+ }
+}
+
+// STATS
+function updateStats() {
+ const large = airports.filter(a=>a.type==="large_airport").length;
+ const scheduled = airports.filter(a=>a.scheduled_service==="yes").length;
+ const countrySet = new Set(airports.map(a=>a.iso_country));
+
+ document.getElementById("totalCount").textContent =
+  airports.length.toLocaleString();
+
+ document.getElementById("largeCount").textContent =
+  large.toLocaleString();
+
+ document.getElementById("scheduledCount").textContent =
+  scheduled.toLocaleString();
+
+ document.getElementById("countryCount").textContent =
+  countrySet.size.toLocaleString();
+}
+
+// COUNTRY FILTER
+function populateCountries() {
+ const select = document.getElementById("countryFilter");
+
+ const codes = [...new Set(airports.map(a=>a.iso_country))]
+  .filter(Boolean)
+  .sort((a,b)=>(countries[a]||a).localeCompare(countries[b]||b));
+
+ codes.forEach(code=>{
+  const option=document.createElement("option");
+  option.value=code;
+  option.textContent=countries[code]||code;
+  select.appendChild(option);
+ });
+}
+
+// AIRPORT CARD
+function airportCard(a) {
+ const country = countries[a.iso_country] || a.iso_country || "Unknown country";
+ const codes = [
+  a.iata_code ? `<span class="code">${escapeHTML(a.iata_code)}</span>` : "",
+  a.ident ? `<span class="code">${escapeHTML(a.ident)}</span>` : ""
+ ].join("");
+
+ return `
+ <div class="airport-card" onclick="openAirport('${escapeHTML(a.ident)}')">
+  <h3>${escapeHTML(a.name)}</h3>
+  ${codes}
+  <p style="margin-top:8px">
+   📍 ${escapeHTML(a.municipality || "Location unavailable")},
+   ${escapeHTML(country)}<br>
+   Type: ${escapeHTML(a.type || "Unknown")} ·
+   Scheduled service: ${a.scheduled_service==="yes"?"Yes":"Not listed"}
+  </p>
+ </div>`;
+}
+
+// POPULAR AIRPORTS
+function renderPopular() {
+ const preferred = ["LHR","JFK","DXB","DEL","SIN","HND","CDG","SYD"];
+ const list = preferred.map(code=>
+  airports.find(a=>a.iata_code===code)
+ ).filter(Boolean);
+
+ document.getElementById("popularList").innerHTML =
+  list.length ? list.map(airportCard).join("") :
+  '<p class="loading">Popular airports unavailable.</p>';
+}
+
+// DIRECTORY FILTER
+function applyFilters() {
+ const query = document.getElementById("searchInput").value.toLowerCase().trim();
+ const type = document.getElementById("typeFilter").value;
+ const country = document.getElementById("countryFilter").value;
+
+ filtered = airports.filter(a=>{
+  const matchesText = !query || [
+   a.name,a.municipality,a.iata_code,a.ident,
+   a.gps_code,a.local_code,a.iso_country,
+   countries[a.iso_country],a.iso_region
+  ].some(v=>String(v||"").toLowerCase().includes(query));
+
+  const matchesType = type==="all" || a.type===type;
+  const matchesCountry = country==="all" || a.iso_country===country;
+
+  return matchesText && matchesType && matchesCountry;
+ });
+
+ // Put major airports and scheduled-service airports first.
+ filtered.sort((a,b)=>{
+  const score = x =>
+   (x.type==="large_airport"?4:
+    x.type==="medium_airport"?3:
+    x.type==="small_airport"?2:1) +
+   (x.scheduled_service==="yes"?2:0);
+
+  return score(b)-score(a) || a.name.localeCompare(b.name);
+ });
+
+ currentPage=1;
+ renderDirectory();
+ updateMapMarkers();
+}
+
+function renderDirectory() {
+ const start=(currentPage-1)*pageSize;
+ const results=filtered.slice(start,start+pageSize);
+
+ document.getElementById("resultCount").textContent =
+  filtered.length.toLocaleString()+" results";
+
+ document.getElementById("airportList").innerHTML =
+  results.length ? results.map(airportCard).join("") :
+  '<div class="loading">No matching airports found.</div>';
+
+ const pages=Math.max(1,Math.ceil(filtered.length/pageSize));
+
+ document.getElementById("pageInfo").textContent =
+  "Page "+currentPage+" of "+pages;
+}
+
+function changePage(direction) {
+ const pages=Math.max(1,Math.ceil(filtered.length/pageSize));
+ currentPage=Math.max(1,Math.min(pages,currentPage+direction));
+ renderDirectory();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+// SEARCH
+document.getElementById("searchInput").addEventListener("input",applyFilters);
+document.getElementById("typeFilter").addEventListener("change",applyFilters);
+document.getElementById("countryFilter").addEventListener("change",applyFilters);
+
+function searchFromHero() {
+ const q=document.getElementById("heroSearch").value;
+ document.getElementById("searchInput").value=q;
+ showPage("airports");
+ applyFilters();
+}
+
+// PAGE NAVIGATION
+function showPage(id) {
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+
+ document.querySelectorAll(".nav-btn").forEach(b=>{
+  b.classList.toggle("active",b.dataset.page===id);
+ });
+
+ const titles={
+  dashboard:"Worldwide Airport Explorer",
+  airports:"Airport Directory",
+  worldmap:"World Airport Map",
+  details:"Airport Details"
+ };
+
+ document.getElementById("pageTitle").textContent=titles[id];
+
+ if(id==="worldmap") {
+  setTimeout(()=>{
+   initializeMap();
+   if(map) map.invalidateSize();
+  },100);
+ }
+
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+document.querySelectorAll(".nav-btn").forEach(b=>{
+ b.addEventListener("click",()=>showPage(b.dataset.page));
+});
+
+// MAP
+function initializeMap() {
+ if(map) return;
+
+ map=L.map("map").setView([20,0],2);
+
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  maxZoom:18
+ }).addTo(map);
+
+ markerLayer=L.markerClusterGroup();
+ map.addLayer(markerLayer);
+
+ updateMapMarkers();
+}
+
+function updateMapMarkers() {
+ if(!map || !markerLayer) return;
+
+ markerLayer.clearLayers();
+
+ // Show up to 1,000 matching records for map performance.
+ const display=filtered.slice(0,1000);
+
+ display.forEach(a=>{
+  const marker=L.marker([
+   Number(a.latitude_deg),
+   Number(a.longitude_deg)
+  ]);
+
+  marker.bindPopup(
+   `<strong>${escapeHTML(a.name)}</strong><br>`+
+   `${escapeHTML(a.iata_code||a.ident)}<br>`+
+   `${escapeHTML(a.municipality||"")}, `+
+   `${escapeHTML(countries[a.iso_country]||a.iso_country)}`
+  );
+
+  marker.on("click",()=>openAirport(a.ident));
+  markerLayer.addLayer(marker);
+ });
+}
+
+// AIRPORT DETAILS
+async function openAirport(ident) {
+ const a=airports.find(x=>x.ident===ident);
+ if(!a) return;
+
+ selectedAirport=a;
+ showPage("details");
+
+ const country=countries[a.iso_country]||a.iso_country||"Unknown";
+
+ document.getElementById("airportDetails").innerHTML=`
+  <h2>${escapeHTML(a.name)}</h2>
+  <p class="muted" style="margin-top:8px">
+   ${escapeHTML(a.municipality||"Location unavailable")},
+   ${escapeHTML(country)}
+  </p>
+
+  <div class="detail-grid">
+   <div class="detail-box"><small>IATA CODE</small><strong>${escapeHTML(a.iata_code||"Not listed")}</strong></div>
+   <div class="detail-box"><small>ICAO / IDENT</small><strong>${escapeHTML(a.ident||"Not listed")}</strong></div>
+   <div class="detail-box"><small>AIRPORT TYPE</small><strong>${escapeHTML(a.type||"Unknown")}</strong></div>
+   <div class="detail-box"><small>LATITUDE</small><strong>${escapeHTML(a.latitude_deg)}</strong></div>
+   <div class="detail-box"><small>LONGITUDE</small><strong>${escapeHTML(a.longitude_deg)}</strong></div>
+   <div class="detail-box"><small>ELEVATION</small><strong>${a.elevation_ft?escapeHTML(a.elevation_ft)+" ft":"Not listed"}</strong></div>
+   <div class="detail-box"><small>COUNTRY</small><strong>${escapeHTML(country)}</strong></div>
+   <div class="detail-box"><small>REGION</small><strong>${escapeHTML(a.iso_region||"Not listed")}</strong></div>
+   <div class="detail-box"><small>SCHEDULED SERVICE</small><strong>${a.scheduled_service==="yes"?"Yes":"Not listed"}</strong></div>
+  </div>
+
+  <div class="detail-links">
+   <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.latitude_deg+","+a.longitude_deg)}" target="_blank" rel="noopener">Open map ↗</a>
+   ${a.home_link?`<a href="${safeExternal(a.home_link)}" target="_blank" rel="noopener">Airport website ↗</a>`:""}
+   ${a.wikipedia_link?`<a href="${safeExternal(a.wikipedia_link)}" target="_blank" rel="noopener">Wikipedia reference ↗</a>`:""}
+  </div>
+
+  <div class="section-head"><h2>Runway information</h2></div>
+  <div id="runwayData" class="loading">Loading runway records...</div>
+
+  <div class="section-head"><h2>Communication frequencies</h2></div>
+  <div id="frequencyData" class="loading">Loading frequency records...</div>
+ `;
+
+ loadAirportExtras(a);
+}
+
+function safeExternal(url) {
+ try {
+  const parsed=new URL(url);
+  if(parsed.protocol==="https:"||parsed.protocol==="http:")return escapeHTML(parsed.href);
+ } catch(e) {}
+ return "#";
+}
+
+// RUNWAYS AND FREQUENCIES
+async function loadAirportExtras(a) {
+ const ident=a.ident;
+
+ try {
+  if(!runwayCache[ident]) {
+   const data=await loadCSV(RUNWAYS_URL);
+   runwayCache[ident]=data.filter(r=>r.airport_ident===ident);
+  }
+
+  const runways=runwayCache[ident];
+  const target=document.getElementById("runwayData");
+  if(!target || selectedAirport!==a)return;
+
+  target.innerHTML=runways.length?`
+   <div class="table-wrap">
+    <table>
+     <thead><tr>
+      <th>Runway</th><th>Length (ft)</th>
+      <th>Width (ft)</th><th>Surface</th><th>Status</th>
+     </tr></thead>
+     <tbody>
+      ${runways.map(r=>`
+       <tr>
+        <td>${escapeHTML(r.le_ident||"")} / ${escapeHTML(r.he_ident||"")}</td>
+        <td>${escapeHTML(r.length_ft||"—")}</td>
+        <td>${escapeHTML(r.width_ft||"—")}</td>
+        <td>${escapeHTML(r.surface||"—")}</td>
+        <td>${r.closed==="1"?"Closed":"Not marked closed"}</td>
+       </tr>
+      `).join("")}
+     </tbody>
+    </table>
+   </div>`:
+   '<p class="muted">No runway records are listed for this airport.</p>';
+
+ } catch(e) {
+  const target=document.getElementById("runwayData");
+  if(target)target.textContent="Runway information could not be loaded.";
+ }
+
+ try {
+  if(!frequencyCache[ident]) {
+   const data=await loadCSV(FREQUENCIES_URL);
+   frequencyCache[ident]=data.filter(r=>r.airport_ident===ident);
+  }
+
+  const frequencies=frequencyCache[ident];
+  const target=document.getElementById("frequencyData");
+  if(!target || selectedAirport!==a)return;
+
+  target.innerHTML=frequencies.length?`
+   <div class="table-wrap">
+    <table>
+     <thead><tr><th>Type</th><th>Description</th><th>Frequency (MHz)</th></tr></thead>
+     <tbody>
+      ${frequencies.map(f=>`
+       <tr>
+        <td>${escapeHTML(f.type||"—")}</td>
+        <td>${escapeHTML(f.description||"—")}</td>
+        <td>${escapeHTML(f.frequency_mhz||"—")}</td>
+       </tr>
+      `).join("")}
+     </tbody>
+    </table>
+   </div>`:
+   '<p class="muted">No communication frequency records are listed.</p>';
+
+ } catch(e) {
+  const target=document.getElementById("frequencyData");
+  if(target)target.textContent="Frequency information could not be loaded.";
+ }
+}
+
+// DARK MODE
+document.getElementById("themeBtn").addEventListener("click",()=>{
+ document.body.classList.toggle("dark");
+ document.getElementById("themeBtn").textContent=
+  document.body.classList.contains("dark")?"☀️":"🌙";
+});
+
+// START
+initialize();
+
+</script>
+</body>
+</html>

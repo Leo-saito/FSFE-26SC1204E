@@ -1,0 +1,929 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AeroNav | Smart Airport Navigation</title>
+
+<style>
+:root {
+  --bg:#f4f6fb;
+  --surface:#ffffff;
+  --text:#18243b;
+  --muted:#718096;
+  --primary:#4938d5;
+  --cyan:#14b8a6;
+  --border:#e7eaf2;
+  --shadow:0 8px 30px #26345b12;
+}
+
+* {box-sizing:border-box;margin:0;padding:0}
+
+body {
+  font-family:Inter,"Segoe UI",Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  transition:.2s;
+}
+
+body.dark {
+  --bg:#101827;
+  --surface:#1c293b;
+  --text:#f1f5ff;
+  --muted:#a5b2c8;
+  --border:#344156;
+  --shadow:0 8px 30px #0003;
+}
+
+button,input,select {font:inherit}
+button {cursor:pointer}
+
+.app {
+  display:grid;
+  grid-template-columns:245px minmax(0,1fr);
+  min-height:100vh;
+}
+
+/* SIDEBAR */
+.sidebar {
+  background:#171d3b;
+  color:white;
+  padding:27px 18px;
+  display:flex;
+  flex-direction:column;
+}
+
+.brand {
+  font-size:25px;
+  font-weight:800;
+  padding:0 12px 35px;
+  letter-spacing:-1px;
+}
+
+.brand span {color:#53dbc8}
+
+.nav-label {
+  color:#8e9ab9;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:1.5px;
+  margin:18px 12px 10px;
+}
+
+.nav-btn {
+  background:transparent;
+  border:0;
+  color:#b9c3db;
+  width:100%;
+  padding:13px;
+  text-align:left;
+  border-radius:11px;
+  margin:3px 0;
+  font-size:14px;
+}
+
+.nav-btn:hover,.nav-btn.active {
+  background:#333d70;
+  color:white;
+}
+
+.sidebar-bottom {
+  margin-top:auto;
+  padding:15px 12px;
+  color:#9ba8c6;
+  font-size:12px;
+  line-height:1.7;
+}
+
+/* MAIN */
+main {min-width:0;padding:28px 4% 50px}
+
+.topbar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  margin-bottom:28px;
+}
+
+.topbar h2 {font-size:23px}
+.topbar p {color:var(--muted);font-size:13px;margin-top:5px}
+
+.actions {display:flex;gap:10px;align-items:center}
+
+.icon-btn {
+  background:var(--surface);
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:11px 14px;
+}
+
+.hero {
+  background:linear-gradient(115deg,#30228e,#5142db 55%,#168eac);
+  color:white;
+  border-radius:20px;
+  padding:35px;
+  position:relative;
+  overflow:hidden;
+  margin-bottom:25px;
+}
+
+.hero:after {
+  content:"✈";
+  position:absolute;
+  right:7%;
+  top:0;
+  font-size:155px;
+  opacity:.12;
+  transform:rotate(-15deg);
+}
+
+.hero small {color:#c8c6ff;font-weight:700;letter-spacing:2px}
+.hero h1 {font-size:34px;margin:13px 0}
+.hero p {color:#e1e6ff;max-width:550px;line-height:1.6}
+
+.hero-search {
+  display:flex;
+  background:white;
+  padding:6px;
+  border-radius:12px;
+  max-width:570px;
+  margin-top:25px;
+  position:relative;
+  z-index:1;
+}
+
+.hero-search input {
+  flex:1;
+  min-width:0;
+  border:0;
+  outline:0;
+  padding:12px;
+  color:#20243b;
+}
+
+.primary-btn {
+  border:0;
+  background:#14b8a6;
+  color:white;
+  border-radius:9px;
+  padding:12px 19px;
+  font-weight:700;
+}
+
+.section-title {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin:30px 0 16px;
+  gap:10px;
+}
+
+.section-title h3 {font-size:19px}
+.muted {color:var(--muted);font-size:13px}
+
+/* STATS */
+.stats {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:15px;
+}
+
+.stat {
+  background:var(--surface);
+  padding:20px;
+  border:1px solid var(--border);
+  border-radius:15px;
+  box-shadow:var(--shadow);
+}
+
+.stat-icon {font-size:23px}
+.stat h3 {font-size:25px;margin:12px 0 4px}
+.stat p {font-size:12px;color:var(--muted)}
+
+/* FACILITIES */
+.facilities {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px;
+}
+
+.facility {
+  background:var(--surface);
+  padding:19px;
+  border:1px solid var(--border);
+  border-radius:15px;
+  cursor:pointer;
+  transition:.2s;
+}
+
+.facility:hover {
+  transform:translateY(-4px);
+  box-shadow:var(--shadow);
+  border-color:var(--primary);
+}
+
+.facility .emoji {font-size:27px}
+.facility h4 {margin:12px 0 5px}
+.facility p {font-size:12px;color:var(--muted)}
+
+/* PANELS */
+.panel {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:22px;
+  box-shadow:var(--shadow);
+}
+
+.grid-two {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:17px;
+}
+
+/* MAP */
+.map-area {
+  background:#eaf0f5;
+  border-radius:13px;
+  padding:15px;
+  min-height:330px;
+  overflow:auto;
+  color:#17243b;
+}
+
+.map-floor {
+  min-width:470px;
+  min-height:280px;
+  position:relative;
+  background:#f8fafc;
+  border:3px solid #c7d4e3;
+  border-radius:12px;
+  padding:30px;
+}
+
+.map-floor:before {
+  content:"";
+  position:absolute;
+  top:50%;
+  left:5%;
+  right:5%;
+  height:35px;
+  background:#dce8f1;
+  transform:translateY(-50%);
+}
+
+.map-node {
+  position:absolute;
+  z-index:2;
+  border:2px solid white;
+  border-radius:10px;
+  padding:9px 11px;
+  color:white;
+  font-size:12px;
+  font-weight:700;
+  box-shadow:0 3px 9px #0002;
+}
+
+.map-node.selected {outline:4px solid #f6c453}
+.map-node.route {background:#14b8a6!important}
+.map-node.gate {background:#4938d5}
+.map-node.shop {background:#f08b38}
+.map-node.fac {background:#149c87}
+
+.route-line {
+  position:absolute;
+  height:6px;
+  background:#14b8a6;
+  z-index:1;
+  top:50%;
+  left:16%;
+  width:0;
+  border-radius:5px;
+  transition:.4s;
+}
+
+/* ROUTE FORM */
+.route-form {
+  display:grid;
+  gap:13px;
+}
+
+.route-form label {font-size:12px;color:var(--muted)}
+
+.route-form select {
+  width:100%;
+  padding:12px;
+  margin-top:6px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:var(--bg);
+  color:var(--text);
+}
+
+.result {
+  padding:14px;
+  border-radius:10px;
+  background:#e3faf4;
+  color:#126b5d;
+  font-size:13px;
+  line-height:1.7;
+}
+
+body.dark .result {background:#17473f;color:#c4fff0}
+
+/* FLIGHTS */
+.table-wrap {overflow-x:auto}
+
+table {width:100%;border-collapse:collapse;min-width:500px}
+th,td {
+  text-align:left;
+  padding:15px 12px;
+  border-bottom:1px solid var(--border);
+  font-size:13px;
+}
+
+th {color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase}
+
+.status {
+  padding:6px 10px;
+  border-radius:20px;
+  font-size:11px;
+  font-weight:700;
+  background:#d8f8eb;
+  color:#087a52;
+}
+
+.status.delayed {background:#fff0d4;color:#a65a00}
+.status.boarding {background:#e4e1ff;color:#4938d5}
+
+.page {display:none}
+.page.active {display:block}
+
+.filter {
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+  margin:15px 0;
+}
+
+.filter button {
+  padding:9px 15px;
+  border-radius:20px;
+  border:1px solid var(--border);
+  color:var(--text);
+  background:var(--surface);
+  font-size:12px;
+}
+
+.filter button.active {
+  background:var(--primary);
+  color:white;
+}
+
+.notice {
+  background:var(--surface);
+  padding:18px;
+  border-radius:13px;
+  margin-top:20px;
+  border-left:4px solid #f2b544;
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.6;
+}
+
+.empty {
+  text-align:center;
+  padding:35px;
+  color:var(--muted);
+}
+
+footer {
+  text-align:center;
+  margin-top:40px;
+  color:var(--muted);
+  font-size:12px;
+}
+
+@media(max-width:1000px) {
+  .stats,.facilities {grid-template-columns:repeat(2,1fr)}
+  .grid-two {grid-template-columns:1fr}
+}
+
+@media(max-width:650px) {
+  .app {grid-template-columns:1fr}
+  .sidebar {padding:12px}
+  .brand {padding:5px 10px 13px}
+  .nav-label,.sidebar-bottom {display:none}
+  .sidebar nav {display:flex;overflow-x:auto;gap:5px}
+  .nav-btn {white-space:nowrap;width:auto;padding:10px}
+  main {padding:18px 4%}
+  .hero {padding:25px 20px}
+  .hero h1 {font-size:27px}
+  .hero:after {display:none}
+  .stats {gap:9px}
+  .stat {padding:13px}
+  .stat h3 {font-size:21px}
+  .facilities {gap:9px}
+  .facility {padding:14px}
+  .topbar {align-items:flex-start}
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<aside class="sidebar">
+  <div class="brand">✈ Aero<span>Nav</span></div>
+
+  <div class="nav-label">Main menu</div>
+  <nav>
+    <button class="nav-btn active" data-page="dashboard">⌂ Dashboard</button>
+    <button class="nav-btn" data-page="map">▦ Airport Map</button>
+    <button class="nav-btn" data-page="routes">➜ Route Planner</button>
+    <button class="nav-btn" data-page="flights">✈ Flight Information</button>
+    <button class="nav-btn" data-page="explore">⌕ Explore Facilities</button>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <strong>AeroNav v1.0</strong><br>
+    Smart Airport Wayfinding<br>
+    Student Project Prototype
+  </div>
+</aside>
+
+<main>
+
+<header class="topbar">
+  <div>
+    <h2 id="pageTitle">Dashboard</h2>
+    <p>Your airport journey, made simple.</p>
+  </div>
+  <div class="actions">
+    <button class="icon-btn" id="themeBtn">🌙</button>
+    <button class="icon-btn" onclick="alert('Welcome to AeroNav!')">👤</button>
+  </div>
+</header>
+
+<!-- DASHBOARD -->
+<section class="page active" id="dashboard">
+
+  <div class="hero">
+    <small>SMART AIRPORT EXPERIENCE</small>
+    <h1>Navigate with confidence.</h1>
+    <p>Find your gates, explore airport facilities and plan your journey with AeroNav.</p>
+
+    <div class="hero-search">
+      <input id="globalSearch" placeholder="Search gate, restaurant, restroom...">
+      <button class="primary-btn" onclick="globalFind()">Search</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-icon">🛫</div>
+      <h3>24</h3>
+      <p>Boarding Gates</p>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">🍽️</div>
+      <h3>18</h3>
+      <p>Food & Restaurants</p>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">🚻</div>
+      <h3>12</h3>
+      <p>Restroom Areas</p>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">🧳</div>
+      <h3>6</h3>
+      <p>Baggage Belts</p>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <h3>Explore Facilities</h3>
+    <span class="muted">Popular destinations</span>
+  </div>
+
+  <div class="facilities" id="dashboardFacilities"></div>
+
+  <div class="section-title">
+    <h3>Plan your journey</h3>
+  </div>
+
+  <div class="panel">
+    <p>Need directions inside the airport?</p>
+    <br>
+    <button class="primary-btn" onclick="showPage('routes')">Plan a route →</button>
+  </div>
+
+</section>
+
+<!-- MAP -->
+<section class="page" id="map">
+  <div class="section-title">
+    <h3>Terminal 1 – Airport Map</h3>
+    <span class="muted">Illustrative indoor layout</span>
+  </div>
+
+  <div class="panel">
+    <p class="muted">Select a location to view its details.</p><br>
+
+    <div class="map-area">
+      <div class="map-floor">
+        <div style="font-weight:bold;color:#25334b">TERMINAL 1</div>
+        <div class="route-line" id="routeLine"></div>
+
+        <button class="map-node gate" style="left:8%;top:35%" data-id="Gate A1">Gate A1</button>
+        <button class="map-node gate" style="left:37%;top:35%" data-id="Gate A2">Gate A2</button>
+        <button class="map-node gate" style="left:69%;top:35%" data-id="Gate A3">Gate A3</button>
+        <button class="map-node shop" style="left:15%;top:72%" data-id="Food Court">Food Court</button>
+        <button class="map-node fac" style="left:42%;top:72%" data-id="Restrooms">Restrooms</button>
+        <button class="map-node fac" style="left:73%;top:72%" data-id="Security">Security</button>
+      </div>
+    </div>
+
+    <div class="notice" id="mapDetails">
+      Select any map location to see more information.
+    </div>
+  </div>
+</section>
+
+<!-- ROUTE PLANNER -->
+<section class="page" id="routes">
+  <div class="section-title">
+    <h3>Airport Route Planner</h3>
+  </div>
+
+  <div class="panel">
+    <p class="muted">Choose your starting point and destination.</p><br>
+
+    <div class="route-form">
+      <label>Starting location
+        <select id="from"></select>
+      </label>
+
+      <label>Destination
+        <select id="to"></select>
+      </label>
+
+      <label>
+        <input type="checkbox" id="accessible">
+        Prefer an accessible route
+      </label>
+
+      <button class="primary-btn" onclick="calculateRoute()">Find my route →</button>
+    </div>
+
+    <div id="routeResult" style="margin-top:20px"></div>
+  </div>
+</section>
+
+<!-- FLIGHTS -->
+<section class="page" id="flights">
+  <div class="section-title">
+    <h3>Flight Information</h3>
+    <span class="muted">Sample flight data</span>
+  </div>
+
+  <div class="panel">
+    <input id="flightSearch" placeholder="Search airline or flight number..."
+      style="width:100%;padding:13px;border:1px solid var(--border);
+      border-radius:9px;background:var(--bg);color:var(--text)"
+      oninput="renderFlights()">
+
+    <div class="filter">
+      <button class="active" data-filter="All">All Flights</button>
+      <button data-filter="Departure">Departures</button>
+      <button data-filter="Arrival">Arrivals</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Flight</th>
+            <th>Airline</th>
+            <th>Destination</th>
+            <th>Time</th>
+            <th>Type</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="flightRows"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- EXPLORE -->
+<section class="page" id="explore">
+  <div class="section-title">
+    <h3>Airport Facilities</h3>
+  </div>
+
+  <div class="panel">
+    <input id="facilitySearch" placeholder="Find a facility..."
+      style="width:100%;padding:13px;border:1px solid var(--border);
+      border-radius:9px;background:var(--bg);color:var(--text)"
+      oninput="renderExplore()">
+
+    <div class="filter" id="categoryFilters">
+      <button class="active" data-category="All">All</button>
+      <button data-category="Food">Food</button>
+      <button data-category="Travel">Travel</button>
+      <button data-category="Services">Services</button>
+    </div>
+
+    <div class="facilities" id="exploreFacilities"></div>
+  </div>
+</section>
+
+<div class="notice">
+  <strong>Prototype notice:</strong> Flight records, facility counts,
+  route distances and terminal positions in this demonstration are
+  sample data. They are not connected to an actual airport's systems.
+</div>
+
+<footer>© 2026 AeroNav | Smart Airport Wayfinding System</footer>
+
+</main>
+</div>
+
+<script>
+
+// FACILITY DATABASE
+const facilities = [
+ {name:"Gate A1",emoji:"🛫",category:"Travel",location:"Terminal 1, Level 2",info:"Boarding gate A1"},
+ {name:"Gate A2",emoji:"✈️",category:"Travel",location:"Terminal 1, Level 2",info:"Boarding gate A2"},
+ {name:"Gate A3",emoji:"🛫",category:"Travel",location:"Terminal 1, Level 2",info:"Boarding gate A3"},
+ {name:"Food Court",emoji:"🍔",category:"Food",location:"Terminal 1, Level 1",info:"Restaurants and food outlets"},
+ {name:"Coffee Shop",emoji:"☕",category:"Food",location:"Terminal 1, Level 1",info:"Coffee and refreshments"},
+ {name:"Restaurant",emoji:"🍽️",category:"Food",location:"Terminal 1, Level 1",info:"Dining area"},
+ {name:"Restrooms",emoji:"🚻",category:"Services",location:"Terminal 1, Level 1",info:"Passenger washrooms"},
+ {name:"Security",emoji:"🛂",category:"Services",location:"Terminal 1, Level 2",info:"Security checkpoint"},
+ {name:"Baggage Claim",emoji:"🧳",category:"Travel",location:"Terminal 1, Arrival Level",info:"Collect checked luggage"},
+ {name:"Information Desk",emoji:"ℹ️",category:"Services",location:"Terminal 1, Main Hall",info:"Passenger assistance"},
+ {name:"ATM",emoji:"💳",category:"Services",location:"Terminal 1, Main Hall",info:"Cash withdrawal"},
+ {name:"Parking",emoji:"🚗",category:"Travel",location:"Ground Floor",info:"Vehicle parking"}
+];
+
+// FLIGHT DATABASE
+const flights = [
+ {number:"AN 201",airline:"Air India",destination:"Delhi",time:"10:30",type:"Departure",status:"Boarding"},
+ {number:"IN 405",airline:"IndiGo",destination:"Mumbai",time:"11:15",type:"Departure",status:"On Time"},
+ {number:"AI 708",airline:"Air India",destination:"Bengaluru",time:"12:00",type:"Departure",status:"Delayed"},
+ {number:"SG 122",airline:"SpiceJet",destination:"Chennai",time:"12:45",type:"Departure",status:"On Time"},
+ {number:"IN 309",airline:"IndiGo",destination:"Hyderabad",time:"13:10",type:"Arrival",status:"On Time"},
+ {number:"AI 512",airline:"Air India",destination:"Kochi",time:"14:20",type:"Arrival",status:"Boarding"}
+];
+
+// NAVIGATION
+function showPage(id) {
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+
+ document.querySelectorAll(".nav-btn").forEach(b=>{
+   b.classList.toggle("active",b.dataset.page===id);
+ });
+
+ const titles={
+   dashboard:"Dashboard",
+   map:"Airport Map",
+   routes:"Route Planner",
+   flights:"Flight Information",
+   explore:"Explore Facilities"
+ };
+
+ document.getElementById("pageTitle").textContent=titles[id];
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+document.querySelectorAll(".nav-btn").forEach(btn=>{
+ btn.addEventListener("click",()=>showPage(btn.dataset.page));
+});
+
+// FACILITY CARDS
+function cardHTML(f) {
+ return `<div class="facility" onclick="facilityInfo('${f.name}')">
+ <div class="emoji">${f.emoji}</div>
+ <h4>${f.name}</h4>
+ <p>${f.location}</p>
+ </div>`;
+}
+
+function renderDashboard() {
+ document.getElementById("dashboardFacilities").innerHTML=
+ facilities.slice(0,8).map(cardHTML).join("");
+}
+
+let selectedCategory="All";
+
+function renderExplore() {
+ const query=document.getElementById("facilitySearch").value.toLowerCase();
+
+ const result=facilities.filter(f=>
+  (selectedCategory==="All"||f.category===selectedCategory)&&
+  (f.name.toLowerCase().includes(query)||
+   f.location.toLowerCase().includes(query))
+ );
+
+ document.getElementById("exploreFacilities").innerHTML=
+ result.length?result.map(cardHTML).join():
+ '<div class="empty">No matching facilities found.</div>';
+}
+
+document.querySelectorAll("[data-category]").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  document.querySelectorAll("[data-category]").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  selectedCategory=btn.dataset.category;
+  renderExplore();
+ });
+});
+
+function facilityInfo(name) {
+ const f=facilities.find(x=>x.name===name);
+ if(!f)return;
+
+ alert(f.name+"\n\n"+f.info+"\nLocation: "+f.location);
+}
+
+// GLOBAL SEARCH
+function globalFind() {
+ const q=document.getElementById("globalSearch").value.trim().toLowerCase();
+
+ if(!q) {
+  alert("Please enter a facility or location.");
+  return;
+ }
+
+ showPage("explore");
+ document.getElementById("facilitySearch").value=q;
+ selectedCategory="All";
+
+ document.querySelectorAll("[data-category]").forEach(b=>{
+  b.classList.toggle("active",b.dataset.category==="All");
+ });
+
+ renderExplore();
+}
+
+// MAP
+document.querySelectorAll(".map-node").forEach(node=>{
+ node.addEventListener("click",()=>{
+  document.querySelectorAll(".map-node").forEach(n=>n.classList.remove("selected"));
+  node.classList.add("selected");
+
+  const f=facilities.find(x=>x.name===node.dataset.id);
+  document.getElementById("mapDetails").innerHTML=
+   "<strong>"+node.dataset.id+"</strong><br>"+
+   (f?f.info:"Airport location")+"<br>"+
+   (f?f.location:"Terminal 1");
+ });
+});
+
+// ROUTE PLANNER
+const routeGraph = {
+ "Check-in":[["Security",4]],
+ "Security":[["Check-in",4],["Gate A1",3],["Gate A2",6],["Restrooms",2]],
+ "Gate A1":[["Security",3],["Gate A2",3],["Food Court",5]],
+ "Gate A2":[["Security",6],["Gate A1",3],["Gate A3",3]],
+ "Gate A3":[["Gate A2",3],["Restrooms",4]],
+ "Food Court":[["Gate A1",5],["Restrooms",2]],
+ "Restrooms":[["Food Court",2],["Security",2],["Gate A3",4]],
+ "Baggage Claim":[["Parking",4]],
+ "Parking":[["Baggage Claim",4]]
+};
+
+const locations=Object.keys(routeGraph);
+
+function initRouteOptions() {
+ const options=locations.map(x=>`<option value="${x}">${x}</option>`).join("");
+ document.getElementById("from").innerHTML=options;
+ document.getElementById("to").innerHTML=options;
+ document.getElementById("to").value="Gate A1";
+}
+
+function calculateRoute() {
+ const start=document.getElementById("from").value;
+ const end=document.getElementById("to").value;
+ const accessible=document.getElementById("accessible").checked;
+
+ if(start===end) {
+  document.getElementById("routeResult").innerHTML=
+   '<div class="result">You are already at your destination.</div>';
+  return;
+ }
+
+ // Dijkstra shortest path
+ let distances={};
+ let previous={};
+ let remaining=new Set(locations);
+
+ locations.forEach(n=>distances[n]=Infinity);
+ distances[start]=0;
+
+ while(remaining.size) {
+  let current=null;
+
+  for(let n of remaining) {
+   if(current===null||distances[n]<distances[current])current=n;
+  }
+
+  if(current===null||distances[current]===Infinity)break;
+  if(current===end)break;
+
+  remaining.delete(current);
+
+  (routeGraph[current]||[]).forEach(([next,cost])=>{
+   if(!remaining.has(next))return;
+
+   const alt=distances[current]+cost;
+   if(alt<distances[next]) {
+    distances[next]=alt;
+    previous[next]=current;
+   }
+  });
+ }
+
+ if(distances[end]===Infinity) {
+  document.getElementById("routeResult").innerHTML=
+   '<div class="result">No route available in this sample map.</div>';
+  return;
+ }
+
+ let path=[end];
+ while(path[0]!==start)path.unshift(previous[path[0]]);
+
+ const minutes=Math.max(1,Math.round(distances[end]/4));
+
+ document.getElementById("routeResult").innerHTML=
+  `<div class="result">
+  <strong>✓ Route found!</strong><br>
+  From: ${start}<br>
+  To: ${end}<br>
+  Estimated walking distance: ${distances[end]*50} metres<br>
+  Estimated walking time: ${minutes} minutes<br>
+  ${accessible?"Accessible preference selected.":"Standard route."}
+  <hr style="margin:10px 0;border:0;border-top:1px solid #9bdacb">
+  <strong>Directions:</strong><br>
+  ${path.map((p,i)=>(i+1)+". "+p).join("<br>")}
+  </div>`;
+}
+
+// FLIGHT BOARD
+let flightFilter="All";
+
+function renderFlights() {
+ const q=document.getElementById("flightSearch").value.toLowerCase();
+
+ const rows=flights.filter(f=>
+  (flightFilter==="All"||f.type===flightFilter)&&
+  (f.number+" "+f.airline+" "+f.destination).toLowerCase().includes(q)
+ );
+
+ document.getElementById("flightRows").innerHTML=
+ rows.length?rows.map(f=>`
+ <tr>
+  <td><strong>${f.number}</strong></td>
+  <td>${f.airline}</td>
+  <td>${f.destination}</td>
+  <td>${f.time}</td>
+  <td>${f.type}</td>
+  <td><span class="status ${f.status==="Delayed"?"delayed":f.status==="Boarding"?"boarding":""}">${f.status}</span></td>
+ </tr>`).join("") :
+ '<tr><td colspan="6" class="empty">No flights found.</td></tr>';
+}
+
+document.querySelectorAll("[data-filter]").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  document.querySelectorAll("[data-filter]").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  flightFilter=btn.dataset.filter;
+  renderFlights();
+ });
+});
+
+// DARK MODE
+document.getElementById("themeBtn").addEventListener("click",()=>{
+ document.body.classList.toggle("dark");
+ document.getElementById("themeBtn").textContent=
+ document.body.classList.contains("dark")?"☀️":"🌙";
+});
+
+// INITIALIZE
+renderDashboard();
+renderExplore();
+renderFlights();
+initRouteOptions();
+
+</script>
+</body>
+</html>
